@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<!-- saved from url=(0052)file:///C:/Users/Newmodel/Downloads/index%20(4).html -->
+<html lang="th"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <title>Material Requirement Calculator - Allwin (Rev.2)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com/">
+    <link href="./Material Requirement Calculator - Allwin (Rev.2)_files/css2" rel="stylesheet">
+    <style>
+        :root {
+            --paper: #eef0f3;
+            --grid-line: rgba(22,33,44,0.05);
+            --surface: #ffffff;
+            --ink: #16212c;
+            --ink-soft: #576674;
+            --ink-faint: #8b97a3;
+            --line: #dbe0e5;
+            --line-strong: #b9c2cb;
+            --accent: #1f6f78;
+            --accent-dark: #154b52;
+            --accent-soft: #e3eef0;
+            --warn: #93630f;
+            --warn-soft: #faf1dc;
+            --bend: #8a4b2e;
+            --bend-bg: #f5e9e1;
+            --straight: #2f6b4f;
+            --straight-bg: #e6f1eb;
+            --steel: #46497a;
+            --steel-bg: #e9e9f3;
+            --shaft: #8c2f3b;
+            --shaft-bg: #f5e6e8;
+            --screw: #555f6a;
+            --screw-bg: #edeff1;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'IBM Plex Sans Thai', 'IBM Plex Mono', sans-serif;
+            margin: 0;
+            padding: 36px 20px;
+            color: var(--ink);
+            background-color: var(--paper);
+            background-image:
+                linear-gradient(var(--grid-line) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+            background-size: 26px 26px;
+        }
+
+        .doc {
+            position: relative;
+            background: var(--surface);
+            max-width: 1180px;
+            margin: 0 auto;
+            border: 1px solid var(--line-strong);
+            border-radius: 8px;
+            box-shadow: 0 1px 2px rgba(22,33,44,0.04), 0 10px 30px rgba(22,33,44,0.06);
+            overflow: hidden;
+        }
+        .doc::before, .doc::after {
+            content: ""; position: absolute; width: 18px; height: 18px; z-index: 2;
+        }
+        .doc::before { top: -1px; left: -1px; border-top: 2px solid var(--accent); border-left: 2px solid var(--accent); }
+        .doc::after { bottom: -1px; right: -1px; border-bottom: 2px solid var(--accent); border-right: 2px solid var(--accent); }
+
+        /* Title block, styled after an engineering drawing stamp */
+        .title-block {
+            display: grid;
+            grid-template-columns: 1fr auto auto auto;
+            background: var(--ink);
+            color: #edeff2;
+        }
+        .title-block__cell {
+            padding: 20px 24px;
+            border-left: 1px solid rgba(255,255,255,0.14);
+        }
+        .title-block__cell:first-child { border-left: none; }
+        .eyebrow {
+            display: block; font-family: 'IBM Plex Mono', monospace; font-size: 11px;
+            letter-spacing: 0.14em; color: #8fa6ac; margin-bottom: 6px;
+        }
+        .title-block h1 {
+            font-size: 21px; margin: 0; font-weight: 600; letter-spacing: 0.01em; line-height: 1.35;
+        }
+        .tb-label {
+            display: block; font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+            letter-spacing: 0.1em; color: #8fa6ac;
+        }
+        .tb-value {
+            display: block; font-family: 'IBM Plex Mono', monospace; font-size: 15px;
+            font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums;
+        }
+
+        /* Control panel */
+        .control-panel {
+            display: flex; justify-content: space-between; align-items: flex-end;
+            flex-wrap: wrap; gap: 20px; padding: 22px 26px;
+            border-bottom: 1px solid var(--line); background: var(--surface);
+        }
+        .control-label {
+            display: block; font-family: 'IBM Plex Mono', monospace; font-size: 11px;
+            letter-spacing: 0.08em; color: var(--ink-soft); margin-bottom: 8px;
+        }
+        .btn-group { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; }
+        .btn-model {
+            padding: 10px 20px; font-size: 14px; font-weight: 600; border: none;
+            background: var(--surface); color: var(--ink-soft); cursor: pointer;
+            font-family: inherit; transition: background .15s, color .15s;
+        }
+        .btn-model + .btn-model { border-left: 1px solid var(--line-strong); }
+        .btn-model.active { background: var(--accent); color: #fff; }
+        .btn-model:hover:not(.active) { background: var(--accent-soft); }
+        .btn-model:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        label {
+            display: block; font-family: 'IBM Plex Mono', monospace; font-size: 11px;
+            letter-spacing: 0.06em; color: var(--ink-soft); margin-bottom: 8px; font-weight: 500;
+        }
+        .demand-row { display: flex; gap: 10px; }
+        input#demand {
+            width: 130px; padding: 10px 12px; border: 1px solid var(--line-strong);
+            border-radius: 6px; font-size: 15px; font-family: 'IBM Plex Mono', monospace;
+            text-align: right; color: var(--ink); background: var(--surface);
+        }
+        input#demand:focus-visible, input#demand:focus {
+            outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent);
+        }
+        button.btn-calc, button.btn-print {
+            padding: 10px 22px; border-radius: 6px; font-weight: 600; font-size: 14px;
+            cursor: pointer; font-family: inherit; transition: background .15s, border-color .15s;
+        }
+        button.btn-calc { background: var(--accent); color: #fff; border: none; }
+        button.btn-calc:hover { background: var(--accent-dark); }
+        button.btn-calc:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 2px; }
+        button.btn-print {
+            background: var(--surface); color: var(--ink-soft); border: 1px solid var(--line-strong);
+        }
+        button.btn-print:hover { background: var(--paper); }
+
+        .content { padding: 8px 26px 30px; }
+
+        h3.section-title {
+            margin: 32px 0 10px; padding: 10px 14px; background: var(--surface);
+            border-left: 4px solid var(--accent); border-top: 1px solid var(--line);
+            border-bottom: 1px solid var(--line); border-right: 1px solid var(--line);
+            font-size: 15px; font-weight: 600; color: var(--ink); border-radius: 0 4px 4px 0;
+        }
+        #result > h3:first-child {
+            font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 500;
+            color: var(--ink-soft); letter-spacing: 0.02em; margin: 30px 0 4px; border: none; padding: 0;
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px; }
+        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); }
+        th {
+            background: var(--ink); color: #edeff2; font-family: 'IBM Plex Mono', monospace;
+            font-weight: 500; font-size: 11px; letter-spacing: 0.05em;
+        }
+        td b { font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+        tr:nth-child(even) td { background: #fafbfc; }
+        .total-row td { font-weight: 600; background: var(--accent-soft) !important; }
+        .grand-total-row td {
+            font-weight: 700; background: var(--warn-soft) !important;
+            border-top: 2px solid var(--warn); color: var(--ink);
+        }
+
+        .tag-bend, .tag-straight, .tag-steel, .tag-shaft, .tag-screw {
+            display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 12px;
+            font-weight: 600; padding: 3px 8px; border-radius: 3px; white-space: nowrap;
+        }
+        .tag-bend { color: var(--bend); background: var(--bend-bg); }
+        .tag-straight { color: var(--straight); background: var(--straight-bg); }
+        .tag-steel { color: var(--steel); background: var(--steel-bg); }
+        .tag-shaft { color: var(--shaft); background: var(--shaft-bg); }
+        .tag-screw { color: var(--screw); background: var(--screw-bg); }
+
+        .summary-box {
+            display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px;
+            background: var(--line); border: 1px solid var(--line); border-radius: 6px;
+            overflow: hidden; margin-top: 30px;
+        }
+        .summary-item { background: var(--surface); padding: 16px 14px; text-align: center; }
+        .summary-item .label {
+            font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 0.05em;
+            color: var(--ink-soft);
+        }
+        .summary-item .value {
+            font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 700;
+            color: var(--ink); margin-top: 6px; font-variant-numeric: tabular-nums;
+        }
+
+        @media (max-width: 720px) {
+            body { padding: 16px 10px; }
+            .title-block { grid-template-columns: 1fr 1fr; }
+            .title-block__cell:nth-child(1) { grid-column: 1 / -1; border-left: none; }
+            .title-block__cell:nth-child(3) { border-left: none; }
+            .control-panel { flex-direction: column; align-items: stretch; }
+            .demand-row { flex-wrap: wrap; }
+            .summary-box { grid-template-columns: repeat(2, 1fr); }
+            table { font-size: 12px; }
+            th, td { padding: 8px 6px; }
+        }
+
+        .thead-caption { display: none; }
+
+        @media print {
+            @page { size: A4; margin: 12mm 10mm; }
+            body { background: var(--surface); padding: 0; background-image: none; }
+            .doc { box-shadow: none; border: none; border-radius: 0; max-width: none; }
+            .doc::before, .doc::after { display: none; }
+            .control-panel button, .btn-print { display: none; }
+            .title-block { color: #000; background: var(--surface); border-bottom: 2px solid #000; }
+            .title-block__cell { border-left-color: var(--line); }
+            .eyebrow, .tb-label { color: var(--ink-soft); }
+            .control-panel { border-bottom: 1px solid #000; }
+            .content { padding: 6px 4mm 10mm; }
+
+            h3.section-title {
+                break-after: avoid-page; page-break-after: avoid;
+                break-inside: avoid; page-break-inside: avoid;
+            }
+            table { break-inside: auto; font-size: 11px; }
+            thead { display: table-header-group; }
+            tfoot { display: table-footer-group; }
+            tr, td, th { break-inside: avoid; page-break-inside: avoid; }
+            th, td { padding: 6px 8px; }
+            .total-row, .grand-total-row { break-before: avoid; page-break-before: avoid; }
+            .summary-box { break-inside: avoid; page-break-inside: avoid; }
+
+            .thead-caption { display: table-row; }
+            .thead-caption th {
+                background: #000; color: #fff; font-family: 'IBM Plex Mono', monospace;
+                font-size: 10.5px; letter-spacing: 0.04em; font-weight: 600;
+                padding: 5px 8px; text-align: left;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * { transition: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="doc">
+    <header class="title-block">
+        <div class="title-block__cell">
+            <span class="eyebrow">MATERIAL REQUIREMENT CALCULATOR</span>
+            <h1>ALLWIN — ระบบคำนวณวัตถุดิบ (ท่อ / แผ่นเหล็ก / เพลากลม / สกรู)</h1>
+        </div>
+        <div class="title-block__cell">
+            <span class="tb-label">DOC NO.</span>
+            <span class="tb-value">MRC-ALW-01</span>
+        </div>
+        <div class="title-block__cell">
+            <span class="tb-label">REV.</span>
+            <span class="tb-value">2</span>
+        </div>
+        <div class="title-block__cell">
+            <span class="tb-label">DATE</span>
+            <span class="tb-value">21/8/69</span>
+        </div>
+    </header>
+
+    <section class="control-panel">
+        <div>
+            <span class="control-label">MODEL</span>
+            <div class="btn-group" role="tablist">
+                <button id="btn-2511" class="btn-model active" onclick="switchModel(&#39;JT2511LW&#39;)">JT2511LW</button>
+                <button id="btn-2512" class="btn-model" onclick="switchModel(&#39;JT2512LW&#39;)">JT2512LW</button>
+            </div>
+        </div>
+        <div>
+            <label for="demand">ยอดความต้องการประกอบ (ชุด)</label>
+            <div class="demand-row">
+                <input type="number" id="demand" value="1" min="0">
+                <button class="btn-calc" onclick="calculateParts()">คำนวณ</button>
+                <button class="btn-print" type="button" onclick="window.print()">พิมพ์รายงาน</button>
+            </div>
+        </div>
+    </section>
+
+    <div class="content">
+        <div id="result"><h3>ผลการคำนวณสำหรับ JT2511LW (ยอดผลิต 1 ชุด)</h3><h3 class="section-title">1) ท่อ (STKM)</h3><table>
+                <thead>
+                <tr class="thead-caption"><th colspan="7">JT2511LW · 1) ท่อ (STKM)</th></tr>
+                <tr>
+                    <th>ประเภท</th><th>Part Number</th><th>ชื่อชิ้นส่วน</th>
+                    <th>ขนาด Spec</th><th>Qty/Set</th>
+                    <th>จำนวนชิ้น</th>
+                    <th>จำนวนท่อ (เส้น)</th>
+                </tr></thead><tbody><tr>
+                    <td class="tag-straight">ท่อตรง</td>
+                    <td><b>12105CEE</b></td><td>SUPPORTING TUBE</td><td>Ø25.4x1.2x515.60</td>
+                    <td>1</td>
+                    <td><b>1</b> ชิ้น</td>
+                    <td><b>0.09</b> เส้น (6M)</td>
+                 </tr><tr>
+                    <td class="tag-straight">ท่อตรง</td>
+                    <td><b>12105CEF</b></td><td>SUPPORTING TUBE</td><td>Ø25.4x1.2x441.00</td>
+                    <td>1</td>
+                    <td><b>1</b> ชิ้น</td>
+                    <td><b>0.07</b> เส้น (6M)</td>
+                 </tr><tr>
+                    <td class="tag-straight">ท่อตรง</td>
+                    <td><b>12105CBL</b></td><td>SUPPORTING TUBE</td><td>Ø25.4x1.2x362.50</td>
+                    <td>2</td>
+                    <td><b>2</b> ชิ้น</td>
+                    <td><b>0.12</b> เส้น (6M)</td>
+                 </tr><tr>
+                    <td class="tag-straight">ท่อตรง</td>
+                    <td><b>12105CBX</b></td><td>SUPPORTING TUBE</td><td>Ø25.4x1.2x362.50</td>
+                    <td>2</td>
+                    <td><b>2</b> ชิ้น</td>
+                    <td><b>0.12</b> เส้น (6M)</td>
+                 </tr><tr>
+                    <td class="tag-bend">ท่อดัด</td>
+                    <td><b>12105CEC</b></td><td>SUPPORTING TUBE</td><td>Ø25.4x1.2x947.00</td>
+                    <td>1</td>
+                    <td><b>1</b> ชิ้น</td>
+                    <td><b>0.16</b> เส้น (6M)</td>
+                 </tr><tr>
+                    <td class="tag-bend">ท่อดัด</td>
+                    <td><b>12105CED</b></td><td>SUPPORTING TUBE</td><td>Ø25.4x1.2x947.00</td>
+                    <td>1</td>
+                    <td><b>1</b> ชิ้น</td>
+                    <td><b>0.16</b> เส้น (6M)</td>
+                 </tr><tr>
+                    <td class="tag-bend">ท่อดัด,รีด</td>
+                    <td><b>12105CBZ</b></td><td>SUPPORTING TUBE</td><td>Ø25.4x1.2x592.92 (R57.3)</td>
+                    <td>2</td>
+                    <td><b>2</b> ชิ้น</td>
+                    <td><b>0.20</b> เส้น (6M)</td>
+                 </tr><tr>
+                    <td class="tag-bend">ท่อดัด,รีด</td>
+                    <td><b>12105CBQ</b></td><td>SUPPORTING TUBE</td><td>Ø25.4x1.2x603.48 (R57.3)</td>
+                    <td>2</td>
+                    <td><b>2</b> ชิ้น</td>
+                    <td><b>0.20</b> เส้น (6M)</td>
+                 </tr><tr class="total-row"><td colspan="5">รวมท่อดัดทั้งหมด</td><td>6 ชิ้น</td><td>-</td></tr><tr class="total-row"><td colspan="5">รวมท่อตรงทั้งหมด</td><td>6 ชิ้น</td><td>-</td></tr><tr class="grand-total-row"><td colspan="5">รวมท่อทุกประเภททั้งหมด</td><td>12 ชิ้น</td><td><b>1.12</b> เส้น</td></tr></tbody></table><h3 class="section-title">2) แผ่นเหล็ก (SPHC/SPCC)</h3><table>
+                <thead>
+                <tr class="thead-caption"><th colspan="6">JT2511LW · 2) แผ่นเหล็ก (SPHC/SPCC)</th></tr>
+                <tr>
+                    <th>Assembly</th><th>Part Number</th><th>ชื่อชิ้นส่วน</th>
+                    <th>ขนาด Spec (หนา x กว้าง x ยาว)</th><th>Qty/Set</th><th>จำนวนที่ต้องใช้ทั้งหมด</th>
+                </tr></thead><tbody><tr>
+                    <td>框架 12105CEA</td><td><b>12105CEB</b></td><td class="tag-steel">SET PLATE</td>
+                    <td>SPCC-SD t1.2 x 534 x 1219</td><td>1</td><td><b>1</b> ชิ้น</td>
+                 </tr><tr>
+                    <td>框架 12105CEA</td><td><b>12105CEG</b></td><td class="tag-steel">ANCHOR PLATE</td>
+                    <td>SPHC t3 x 53 x 1219</td><td>4</td><td><b>4</b> ชิ้น</td>
+                 </tr><tr>
+                    <td>框架 12105CEA</td><td><b>12105CEH</b></td><td class="tag-steel">SET PLATE</td>
+                    <td>SPHC t2 x 600 x 450</td><td>1</td><td><b>1</b> ชิ้น</td>
+                 </tr><tr>
+                    <td>框架 12105CEA</td><td><b>12105CEJ</b></td><td class="tag-steel">ANCHOR PLATE</td>
+                    <td>SPHC t2 x 70 x 1219</td><td>1</td><td><b>1</b> ชิ้น</td>
+                 </tr><tr>
+                    <td>腳架 12105CUB</td><td><b>12105CBK</b></td><td class="tag-steel">RETAINING CLIP</td>
+                    <td>SPHC t2 x 487 x 1219</td><td>1</td><td><b>1</b> ชิ้น</td>
+                 </tr><tr>
+                    <td>腳架 12105CUB</td><td><b>12105CBU</b></td><td class="tag-steel">SET PLATE</td>
+                    <td>SPHC t2 x 68 x 1219</td><td>2</td><td><b>2</b> ชิ้น</td>
+                 </tr><tr>
+                    <td>腳架 12105CUB</td><td><b>12105CBW</b></td><td class="tag-steel">RETAINING CLIP</td>
+                    <td>SPHC t2 x 427 x 1219</td><td>1</td><td><b>1</b> ชิ้น</td>
+                 </tr><tr>
+                    <td>腳架 12105CUB</td><td><b>12105CC0</b></td><td class="tag-steel">LINK PLATE</td>
+                    <td>SPHC t2 x 502 x 1219</td><td>1</td><td><b>1</b> ชิ้น</td>
+                 </tr><tr>
+                    <td>腳架 12105CUB</td><td><b>12105CC3</b></td><td class="tag-steel">SET PLATE (R)</td>
+                    <td>SPHC t4 x 152.5 x 1219</td><td>1</td><td><b>1</b> ชิ้น</td>
+                 </tr><tr>
+                    <td>腳架 12105CUB</td><td><b>12105CC4</b></td><td class="tag-steel">SET PLATE (L)</td>
+                    <td>SPHC t4 x 152.5 x 1219</td><td>1</td><td><b>1</b> ชิ้น</td>
+                 </tr><tr class="grand-total-row"><td colspan="5">รวมแผ่นเหล็กทั้งหมด</td><td>14 ชิ้น</td></tr></tbody></table><h3 class="section-title">3) เพลากลม (SS400)</h3><table>
+                <thead>
+                <tr class="thead-caption"><th colspan="7">JT2511LW · 3) เพลากลม (SS400)</th></tr>
+                <tr>
+                    <th>Assembly</th><th>Part Number</th><th>ชื่อชิ้นส่วน</th>
+                    <th>ขนาด Spec (OD x ยาว)</th><th>Qty/Set</th>
+                    <th>จำนวนชิ้น</th>
+                    <th>จำนวนเพลา (เส้น)</th>
+                </tr></thead><tbody><tr>
+                    <td>腳架 12105CUB</td><td><b>12105CBM</b></td><td class="tag-shaft">SHAFT</td>
+                    <td>SS400 OD12 x L95</td><td>2</td>
+                    <td><b>2</b> ชิ้น</td>
+                    <td><b>0.03</b> เส้น (6M)</td>
+                 </tr><tr class="grand-total-row"><td colspan="5">รวมเพลากลมทั้งหมด</td><td>2 ชิ้น</td><td><b>0.03</b> เส้น</td></tr></tbody></table><h3 class="section-title">4) สกรู</h3><table>
+                <thead>
+                <tr class="thead-caption"><th colspan="6">JT2511LW · 4) สกรู</th></tr>
+                <tr>
+                    <th>Assembly</th><th>Part Number</th><th>ชื่อชิ้นส่วน</th>
+                    <th>Spec</th><th>Qty/Set</th><th>จำนวนที่ต้องใช้ทั้งหมด</th>
+                </tr></thead><tbody><tr>
+                    <td>腳架 12105CUB</td><td><b>12105CBJ</b></td><td class="tag-screw">Welding screws</td>
+                    <td>M6x12 (หัว 14mm หนา 2mm)</td><td>4</td><td><b>4</b> ตัว</td>
+                 </tr><tr class="grand-total-row"><td colspan="5">รวมสกรูทั้งหมด</td><td>4 ตัว</td></tr></tbody></table><h3 class="section-title">5) สรุปยอดสั่งซื้อท่อและเพลาตาม Spec วัตถุดิบมาตรฐาน</h3><table>
+                <thead>
+                <tr class="thead-caption"><th colspan="4">JT2511LW · 5) สรุปยอดสั่งซื้อท่อและเพลาตาม Spec วัตถุดิบมาตรฐาน</th></tr>
+                <tr>
+                    <th>รายการวัตถุดิบมาตรฐาน</th>
+                    <th>ความยาวสุทธิรวมทั้งหมด (ม.)</th>
+                    <th>จำนวนที่ต้องสั่งซื้อ (เส้น - คำนวณตามจริง)</th>
+                    <th>จำนวนที่ต้องสั่งซื้อ (เส้น - ปัดขึ้น)</th>
+                </tr></thead><tbody><tr>
+                    <td><b>ท่อ 25.4 (ยาว 6M)</b></td>
+                    <td>6.69 ม.</td>
+                    <td><b>1.12</b> เส้น</td>
+                    <td><b style="color:var(--accent);">2</b> เส้น</td>
+                 </tr><tr>
+                    <td><b>เพลา OD12 (ยาว 6M)</b></td>
+                    <td>0.19 ม.</td>
+                    <td><b>0.03</b> เส้น</td>
+                    <td><b style="color:var(--accent);">1</b> เส้น</td>
+                 </tr></tbody></table><div class="summary-box">
+                <div class="summary-item"><div class="label">ท่อรวม (ชิ้น)</div><div class="value">12</div></div>
+                <div class="summary-item"><div class="label">ท่อรวม (เส้น)</div><div class="value">2</div></div>
+                <div class="summary-item"><div class="label">แผ่นเหล็ก (ชิ้น)</div><div class="value">14</div></div>
+                <div class="summary-item"><div class="label">เพลากลม (เส้น)</div><div class="value">1</div></div>
+                <div class="summary-item"><div class="label">สกรู (ตัว)</div><div class="value">4</div></div>
+             </div></div>
+    </div>
+</div>
+
+<script>
+let currentModel = 'JT2511LW';
+
+// BOM Data กำหนดความยาวตัดต่อชิ้น (len - mm) และความยาววัตถุดิบมาตรฐาน (stockLen - mm)
+const bomData = {
+    'JT2511LW': {
+        defaultDemand: 1,
+        pipe: [
+            { type: "ท่อตรง", pn: "12105CEE", name: "SUPPORTING TUBE", spec: "Ø25.4x1.2x515.60", usage: 1, len: 515.60, stockLen: 6000 },
+            { type: "ท่อตรง", pn: "12105CEF", name: "SUPPORTING TUBE", spec: "Ø25.4x1.2x441.00", usage: 1, len: 441.00, stockLen: 6000 },
+            { type: "ท่อตรง", pn: "12105CBL", name: "SUPPORTING TUBE", spec: "Ø25.4x1.2x362.50", usage: 2, len: 362.50, stockLen: 6000 },
+            { type: "ท่อตรง", pn: "12105CBX", name: "SUPPORTING TUBE", spec: "Ø25.4x1.2x362.50", usage: 2, len: 362.50, stockLen: 6000 },
+            { type: "ท่อดัด", pn: "12105CEC", name: "SUPPORTING TUBE", spec: "Ø25.4x1.2x947.00", usage: 1, len: 947.00, stockLen: 6000 },
+            { type: "ท่อดัด", pn: "12105CED", name: "SUPPORTING TUBE", spec: "Ø25.4x1.2x947.00", usage: 1, len: 947.00, stockLen: 6000 },
+            { type: "ท่อดัด,รีด", pn: "12105CBZ", name: "SUPPORTING TUBE", spec: "Ø25.4x1.2x592.92 (R57.3)", usage: 2, len: 592.92, stockLen: 6000 },
+            { type: "ท่อดัด,รีด", pn: "12105CBQ", name: "SUPPORTING TUBE", spec: "Ø25.4x1.2x603.48 (R57.3)", usage: 2, len: 603.48, stockLen: 6000 }
+        ],
+        steel: [
+            { assy: "框架 12105CEA", pn: "12105CEB", name: "SET PLATE", spec: "SPCC-SD t1.2 x 534 x 1219", usage: 1 },
+            { assy: "框架 12105CEA", pn: "12105CEG", name: "ANCHOR PLATE", spec: "SPHC t3 x 53 x 1219", usage: 4 },
+            { assy: "框架 12105CEA", pn: "12105CEH", name: "SET PLATE", spec: "SPHC t2 x 600 x 450", usage: 1 },
+            { assy: "框架 12105CEA", pn: "12105CEJ", name: "ANCHOR PLATE", spec: "SPHC t2 x 70 x 1219", usage: 1 },
+            { assy: "腳架 12105CUB", pn: "12105CBK", name: "RETAINING CLIP", spec: "SPHC t2 x 487 x 1219", usage: 1 },
+            { assy: "腳架 12105CUB", pn: "12105CBU", name: "SET PLATE", spec: "SPHC t2 x 68 x 1219", usage: 2 },
+            { assy: "腳架 12105CUB", pn: "12105CBW", name: "RETAINING CLIP", spec: "SPHC t2 x 427 x 1219", usage: 1 },
+            { assy: "腳架 12105CUB", pn: "12105CC0", name: "LINK PLATE", spec: "SPHC t2 x 502 x 1219", usage: 1 },
+            { assy: "腳架 12105CUB", pn: "12105CC3", name: "SET PLATE (R)", spec: "SPHC t4 x 152.5 x 1219", usage: 1 },
+            { assy: "腳架 12105CUB", pn: "12105CC4", name: "SET PLATE (L)", spec: "SPHC t4 x 152.5 x 1219", usage: 1 }
+        ],
+        shaft: [
+            { assy: "腳架 12105CUB", pn: "12105CBM", name: "SHAFT", spec: "SS400 OD12 x L95", usage: 2, len: 95.00, stockLen: 6000 }
+        ],
+        screw: [
+            { assy: "腳架 12105CUB", pn: "12105CBJ", name: "Welding screws", spec: "M6x12 (หัว 14mm หนา 2mm)", usage: 4 }
+        ]
+    },
+    'JT2512LW': {
+        defaultDemand: 1,
+        pipe: [
+            { type: "ท่อตรง", pn: "12125C5W", name: "SUPPORTING TUBE", spec: "Ø31.8x1.2x272.40", usage: 4, len: 272.40, stockLen: 6000 },
+            { type: "ท่อตรง", pn: "12125C5X", name: "SUPPORTING TUBE", spec: "Ø31.8x1.2x650.00", usage: 2, len: 650.00, stockLen: 6000 },
+            { type: "ท่อตรง", pn: "12125C5Y", name: "CONNECTOR", spec: "Ø25.4x1.2x426.23", usage: 1, len: 426.23, stockLen: 6000 },
+            { type: "ท่อตรง", pn: "12125C9R", name: "UPPER TUBE", spec: "Ø20.0x1.2x524.52", usage: 1, len: 524.52, stockLen: 4000 },
+            { type: "ท่อตรง", pn: "12125C9Y", name: "UPPER STIFFENER", spec: "Ø31.8x1.2x440.00", usage: 2, len: 440.00, stockLen: 6000 },
+            { type: "ท่อตรง", pn: "12125CA3", name: "SUPPORTING TUBE", spec: "Ø20.0x1.2x426.96", usage: 1, len: 426.96, stockLen: 4000 },
+            { type: "ท่อตรง", pn: "1200506T", name: "SLEEVE (ท่อสวม)", spec: "SS41 Ø12.7x1.2x35.00", usage: 2, len: 35.00, stockLen: 6000 },
+            { type: "ท่อดัด", pn: "12125CA0", name: "SUPPORTING TUBE", spec: "Ø31.8x1.5x646.00", usage: 1, len: 646.00, stockLen: 6000 },
+            { type: "ท่อดัด", pn: "12125CA2", name: "SUPPORTING TUBE", spec: "Ø31.8x1.5x646.00", usage: 1, len: 646.00, stockLen: 6000 },
+            { type: "ท่อดัด,รีด", pn: "12125CA5", name: "ELBOW", spec: "Ø31.8x1.2x950.00", usage: 1, len: 950.00, stockLen: 6000 },
+            { type: "ท่อดัด", pn: "12125C9G", name: "ELBOW", spec: "Ø31.8x1.2x1931.00 (R54.1)", usage: 1, len: 1931.00, stockLen: 6000 },
+            { type: "ท่อดัด", pn: "12125C9Q", name: "UPPER SUPPORT TUBE", spec: "Ø31.8x1.2x1931.00 (R54.1)", usage: 1, len: 1931.00, stockLen: 6000 },
+            { type: "ท่อดัด", pn: "12125C9T", name: "UPPER SUPPORT TUBE", spec: "Ø31.8x1.2x985.00", usage: 1, len: 985.00, stockLen: 6000 },
+            { type: "ท่อดัด,รีด", pn: "12125C9H", name: "HANDLE", spec: "Ø31.8x1.2x374.00 (R54.1)", usage: 2, len: 374.00, stockLen: 6000 }
+        ],
+        steel: [
+            { assy: "框架 12125C62", pn: "12125C5Z", name: "RETAINING CLIP", spec: "SPHC t2 x 459 x 1219", usage: 1 },
+            { assy: "框架 12125C62", pn: "12125C60", name: "SET PLATE", spec: "SPHC t3 x 66.3 x 1219", usage: 4 },
+            { assy: "框架 12125C62", pn: "12125C61", name: "SET PLATE", spec: "SPHC t2 x 52.5 x 1219", usage: 2 },
+            { assy: "腳架 12125CUV", pn: "12125CA6", name: "PEDAL_A", spec: "SPHC t2.3 x 228 x 1219", usage: 1 },
+            { assy: "腳架 12125CUV", pn: "12125DDJ", name: "PEDAL_B", spec: "SPHC t2.3 x 102.5 x 1219", usage: 1 }
+        ],
+        shaft: [
+            { assy: "腳架 12125CUV", pn: "12125C9S", name: "SHAFT", spec: "SS400 OD12 x L65", usage: 1, len: 65.00, stockLen: 6000 },
+            { assy: "腳架 12125CUV", pn: "12125C9Z", name: "SHAFT", spec: "SS400 OD12 x L468", usage: 1, len: 468.00, stockLen: 6000 },
+            { assy: "腳架 12125CUV", pn: "1200506P", name: "SHAFT", spec: "SS400 OD5 x L52", usage: 1, len: 52.00, stockLen: 4000 }
+        ],
+        screw: []
+    }
+};
+
+function switchModel(model) {
+    currentModel = model;
+    document.getElementById('btn-2511').classList.toggle('active', model === 'JT2511LW');
+    document.getElementById('btn-2512').classList.toggle('active', model === 'JT2512LW');
+    document.getElementById('demand').value = bomData[model].defaultDemand;
+    calculateParts();
+}
+
+function buildPipeTable(demand, items) {
+    let totalBend = 0, totalStraight = 0;
+    let totalBarsAll = 0;
+
+    let html = `<h3 class="section-title">1) ท่อ (STKM)</h3>`;
+    html += `<table>
+                <thead>
+                <tr class="thead-caption"><th colspan="7">${currentModel} · 1) ท่อ (STKM)</th></tr>
+                <tr>
+                    <th>ประเภท</th><th>Part Number</th><th>ชื่อชิ้นส่วน</th>
+                    <th>ขนาด Spec</th><th>Qty/Set</th>
+                    <th>จำนวนชิ้น</th>
+                    <th>จำนวนท่อ (เส้น)</th>
+                </tr></thead><tbody>`;
+    items.forEach(item => {
+        const totalReq = demand * item.usage;
+        const barsNeeded = (totalReq * item.len) / item.stockLen;
+
+        totalBarsAll += barsNeeded;
+
+        const typeClass = item.type.includes("ดัด") ? "tag-bend" : "tag-straight";
+        if (item.type.includes("ดัด")) totalBend += totalReq; else totalStraight += totalReq;
+
+        html += `<tr>
+                    <td class="${typeClass}">${item.type}</td>
+                    <td><b>${item.pn}</b></td><td>${item.name}</td><td>${item.spec}</td>
+                    <td>${item.usage}</td>
+                    <td><b>${totalReq.toLocaleString()}</b> ชิ้น</td>
+                    <td><b>${barsNeeded.toFixed(2)}</b> เส้น (${(item.stockLen/1000)}M)</td>
+                 </tr>`;
+    });
+    html += `<tr class="total-row"><td colspan="5">รวมท่อดัดทั้งหมด</td><td>${totalBend.toLocaleString()} ชิ้น</td><td>-</td></tr>`;
+    html += `<tr class="total-row"><td colspan="5">รวมท่อตรงทั้งหมด</td><td>${totalStraight.toLocaleString()} ชิ้น</td><td>-</td></tr>`;
+    html += `<tr class="grand-total-row"><td colspan="5">รวมท่อทุกประเภททั้งหมด</td><td>${(totalBend+totalStraight).toLocaleString()} ชิ้น</td><td><b>${totalBarsAll.toFixed(2)}</b> เส้น</td></tr>`;
+    html += `</tbody></table>`;
+    return { html, totalBend, totalStraight, totalBarsAll };
+}
+
+function buildSteelTable(demand, items) {
+    let total = 0;
+    let html = `<h3 class="section-title">2) แผ่นเหล็ก (SPHC/SPCC)</h3>`;
+    html += `<table>
+                <thead>
+                <tr class="thead-caption"><th colspan="6">${currentModel} · 2) แผ่นเหล็ก (SPHC/SPCC)</th></tr>
+                <tr>
+                    <th>Assembly</th><th>Part Number</th><th>ชื่อชิ้นส่วน</th>
+                    <th>ขนาด Spec (หนา x กว้าง x ยาว)</th><th>Qty/Set</th><th>จำนวนที่ต้องใช้ทั้งหมด</th>
+                </tr></thead><tbody>`;
+    items.forEach(item => {
+        const totalReq = demand * item.usage;
+        total += totalReq;
+        html += `<tr>
+                    <td>${item.assy}</td><td><b>${item.pn}</b></td><td class="tag-steel">${item.name}</td>
+                    <td>${item.spec}</td><td>${item.usage}</td><td><b>${totalReq.toLocaleString()}</b> ชิ้น</td>
+                 </tr>`;
+    });
+    html += `<tr class="grand-total-row"><td colspan="5">รวมแผ่นเหล็กทั้งหมด</td><td>${total.toLocaleString()} ชิ้น</td></tr>`;
+    html += `</tbody></table>`;
+    return { html, total };
+}
+
+function buildShaftTable(demand, items) {
+    let total = 0, totalBarsAll = 0;
+    let html = `<h3 class="section-title">3) เพลากลม (SS400)</h3>`;
+    if (items.length === 0) {
+        html += `<p style="color:#94a3b8;">- ไม่มีรายการเพลากลมสำหรับรุ่นนี้ -</p>`;
+        return { html, total, totalBarsAll };
+    }
+    html += `<table>
+                <thead>
+                <tr class="thead-caption"><th colspan="7">${currentModel} · 3) เพลากลม (SS400)</th></tr>
+                <tr>
+                    <th>Assembly</th><th>Part Number</th><th>ชื่อชิ้นส่วน</th>
+                    <th>ขนาด Spec (OD x ยาว)</th><th>Qty/Set</th>
+                    <th>จำนวนชิ้น</th>
+                    <th>จำนวนเพลา (เส้น)</th>
+                </tr></thead><tbody>`;
+    items.forEach(item => {
+        const totalReq = demand * item.usage;
+        const barsNeeded = (totalReq * item.len) / item.stockLen;
+
+        total += totalReq;
+        totalBarsAll += barsNeeded;
+
+        html += `<tr>
+                    <td>${item.assy}</td><td><b>${item.pn}</b></td><td class="tag-shaft">${item.name}</td>
+                    <td>${item.spec}</td><td>${item.usage}</td>
+                    <td><b>${totalReq.toLocaleString()}</b> ชิ้น</td>
+                    <td><b>${barsNeeded.toFixed(2)}</b> เส้น (${(item.stockLen/1000)}M)</td>
+                 </tr>`;
+    });
+    html += `<tr class="grand-total-row"><td colspan="5">รวมเพลากลมทั้งหมด</td><td>${total.toLocaleString()} ชิ้น</td><td><b>${totalBarsAll.toFixed(2)}</b> เส้น</td></tr>`;
+    html += `</tbody></table>`;
+    return { html, total, totalBarsAll };
+}
+
+function buildScrewTable(demand, items) {
+    let total = 0;
+    let html = `<h3 class="section-title">4) สกรู</h3>`;
+    if (items.length === 0) {
+        html += `<p style="color:#94a3b8;">- ไม่มีรายการสกรูสำหรับรุ่นนี้ -</p>`;
+        return { html, total };
+    }
+    html += `<table>
+                <thead>
+                <tr class="thead-caption"><th colspan="6">${currentModel} · 4) สกรู</th></tr>
+                <tr>
+                    <th>Assembly</th><th>Part Number</th><th>ชื่อชิ้นส่วน</th>
+                    <th>Spec</th><th>Qty/Set</th><th>จำนวนที่ต้องใช้ทั้งหมด</th>
+                </tr></thead><tbody>`;
+    items.forEach(item => {
+        const totalReq = demand * item.usage;
+        total += totalReq;
+        html += `<tr>
+                    <td>${item.assy}</td><td><b>${item.pn}</b></td><td class="tag-screw">${item.name}</td>
+                    <td>${item.spec}</td><td>${item.usage}</td><td><b>${totalReq.toLocaleString()}</b> ตัว</td>
+                 </tr>`;
+    });
+    html += `<tr class="grand-total-row"><td colspan="5">รวมสกรูทั้งหมด</td><td>${total.toLocaleString()} ตัว</td></tr>`;
+    html += `</tbody></table>`;
+    return { html, total };
+}
+
+function buildRawMaterialSummary(demand, pipeItems, shaftItems) {
+    const summary = {};
+
+    pipeItems.forEach(item => {
+        const totalReq = demand * item.usage;
+        const totalLen = totalReq * item.len;
+        const key = `ท่อ ${item.spec.split('x')[0].replace('Ø','')} (ยาว ${item.stockLen/1000}M)`;
+        
+        if (!summary[key]) {
+            summary[key] = { lenMm: 0, stockLen: item.stockLen, type: 'ท่อ' };
+        }
+        summary[key].lenMm += totalLen;
+    });
+
+    shaftItems.forEach(item => {
+        const totalReq = demand * item.usage;
+        const totalLen = totalReq * item.len;
+        const key = `เพลา ${item.spec.split(' ')[1]} (ยาว ${item.stockLen/1000}M)`;
+        
+        if (!summary[key]) {
+            summary[key] = { lenMm: 0, stockLen: item.stockLen, type: 'เพลา' };
+        }
+        summary[key].lenMm += totalLen;
+    });
+
+    let html = `<h3 class="section-title">5) สรุปยอดสั่งซื้อท่อและเพลาตาม Spec วัตถุดิบมาตรฐาน</h3>`;
+    html += `<table>
+                <thead>
+                <tr class="thead-caption"><th colspan="4">${currentModel} · 5) สรุปยอดสั่งซื้อท่อและเพลาตาม Spec วัตถุดิบมาตรฐาน</th></tr>
+                <tr>
+                    <th>รายการวัตถุดิบมาตรฐาน</th>
+                    <th>ความยาวสุทธิรวมทั้งหมด (ม.)</th>
+                    <th>จำนวนที่ต้องสั่งซื้อ (เส้น - คำนวณตามจริง)</th>
+                    <th>จำนวนที่ต้องสั่งซื้อ (เส้น - ปัดขึ้น)</th>
+                </tr></thead><tbody>`;
+
+    for (const [key, data] of Object.entries(summary)) {
+        const meters = data.lenMm / 1000;
+        const barsFloat = data.lenMm / data.stockLen;
+        const barsCeil = Math.ceil(barsFloat);
+
+        html += `<tr>
+                    <td><b>${key}</b></td>
+                    <td>${meters.toFixed(2)} ม.</td>
+                    <td><b>${barsFloat.toFixed(2)}</b> เส้น</td>
+                    <td><b style="color:var(--accent);">${barsCeil}</b> เส้น</td>
+                 </tr>`;
+    }
+    html += `</tbody></table>`;
+    return html;
+}
+
+function calculateParts() {
+    const demand = parseFloat(document.getElementById('demand').value) || 0;
+    const modelInfo = bomData[currentModel];
+
+    let html = `<h3>ผลการคำนวณสำหรับ ${currentModel} (ยอดผลิต ${demand.toLocaleString()} ชุด)</h3>`;
+
+    const pipeRes = buildPipeTable(demand, modelInfo.pipe);
+    const steelRes = buildSteelTable(demand, modelInfo.steel);
+    const shaftRes = buildShaftTable(demand, modelInfo.shaft);
+    const screwRes = buildScrewTable(demand, modelInfo.screw);
+    const summaryRes = buildRawMaterialSummary(demand, modelInfo.pipe, modelInfo.shaft);
+
+    html += pipeRes.html + steelRes.html + shaftRes.html + screwRes.html + summaryRes;
+
+    html += `<div class="summary-box">
+                <div class="summary-item"><div class="label">ท่อรวม (ชิ้น)</div><div class="value">${(pipeRes.totalBend+pipeRes.totalStraight).toLocaleString()}</div></div>
+                <div class="summary-item"><div class="label">ท่อรวม (เส้น)</div><div class="value">${Math.ceil(pipeRes.totalBarsAll)}</div></div>
+                <div class="summary-item"><div class="label">แผ่นเหล็ก (ชิ้น)</div><div class="value">${steelRes.total.toLocaleString()}</div></div>
+                <div class="summary-item"><div class="label">เพลากลม (เส้น)</div><div class="value">${Math.ceil(shaftRes.totalBarsAll)}</div></div>
+                <div class="summary-item"><div class="label">สกรู (ตัว)</div><div class="value">${screwRes.total.toLocaleString()}</div></div>
+             </div>`;
+
+    document.getElementById('result').innerHTML = html;
+}
+
+// คำนวณเริ่มต้นเมื่อเปิดหน้า
+calculateParts();
+</script>
+
+
+</body></html>
